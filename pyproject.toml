@@ -1,0 +1,82 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rebot-tactile"
+version = "0.3.0"
+description = "Plug-and-play tactile sensing, 6-level adaptive force-control, and embodied-AI SDK for Seeed Studio reBot Arm B601-RS + DFRobot SEN0705 (4x8) tactile arrays."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [
+    { name = "TonyWeyyy" },
+    { name = "reBot Tactile Contributors" },
+]
+keywords = [
+    "robotics",
+    "tactile",
+    "force-control",
+    "grasping",
+    "slip-detection",
+    "modbus-rtu",
+    "dfrobot-sen0705",
+    "rebot-b601-rs",
+    "lerobot",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Human Machine Interfaces",
+    "Typing :: Typed",
+]
+dependencies = [
+    "numpy>=1.21",
+    "pyserial>=3.5",
+]
+
+[project.optional-dependencies]
+yaml = [
+    "pyyaml>=6.0",
+]
+viewer = [
+    "opencv-python>=4.5",
+]
+all = [
+    "pyyaml>=6.0",
+    "opencv-python>=4.5",
+]
+dev = [
+    "pytest>=6.2",
+    "pyyaml>=6.0",
+    "opencv-python>=4.5",
+]
+
+[project.urls]
+Homepage = "https://github.com/TonyWeyyy/reBot_Tactile"
+Repository = "https://github.com/TonyWeyyy/reBot_Tactile"
+Issues = "https://github.com/TonyWeyyy/reBot_Tactile/issues"
+
+[project.scripts]
+rebot-tactile = "rebot_tactile.cli:main"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+rebot_tactile = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

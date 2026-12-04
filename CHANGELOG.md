@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to `rebot-tactile` are documented in this file.
+
+## [0.3.0] - 2026-12-04
+
+### Added
+- **Per-finger gain balancing & physical force calibration** (`rebot_tactile.calibration`):
+  - `compute_balance_gains()` for equal-force left/right sensitivity normalization (`left_gain`, `right_gain`).
+  - `ForceCalibrationCurve` & `TactileCalibration` for monotonic piecewise-linear `ADC <-> Newtons (N) / grams` mapping.
+  - `interpolate_six_level_targets()` for log-space 6-level preset generation from 3 anchor measurements.
+- **6-level standardized force-control ladder** (`GraspPreset`):
+  - Expanded from 3 to 6 ordered tiers (`ultra_fragile`, `fragile`, `soft`, `standard`, `heavy`, `firm`) with `.level`, `.ordered()`, `.from_level()`, `.next_level()`, `.prev_level()`.
+  - Synced real-hardware gain-balanced calibration (`left_gain=1.1529`, `right_gain=0.8673`).
+- **Bidirectional closed-loop regulation & online stiffness estimation** (`TactileGraspController`):
+  - Adaptive closing step scaled by live contact stiffness `dF / dx` (`very_soft` / `soft` / `medium` / `rigid`).
+  - Bounded overshoot micro-release (`enable_bidirectional`, `release_step_mm`, `max_release_steps`) to protect fragile items without dropping them.
+  - MIT stiffness hint (`kp_scale`) forwarded to compatible gripper drivers (`RebotGraspGripperAdapter`).
+- **2D CoP slip detection & cautious micro test-lift adaptation**:
+  - Added width-axis `cop_width_shift` detection in `SlipDetector` to catch rotational/tilt slip.
+  - Added `TestLiftConfig`, `TestLiftResult`, `TactileGraspController.test_lift_and_adapt()`, and `TactileGraspDriverWrapper.run_test_lift()` for automatic force-level escalation when unknown heavy/slippery objects slip during a 2 cm micro-lift.
+- **Upgraded 6-step calibration wizard** (`examples/07_calibrate_thresholds.py`) with equal-force gain balancing, optional Newton curve fitting, low-force warnings, and pad-edge (`CoP_l >= 6.2`) guards.
+- **Documentation & packaging**: Added `docs/API_REFERENCE.md`, `docs/CALIBRATION_GUIDE.md`, `examples/08_adaptive_test_lift_demo.py`, `py.typed` (PEP 561), `LICENSE`, and `.gitignore`.
+
+## [0.2.0] - 2026-12-03
+
+### Added
+- Drop-in `rebot_grasp` integration (`RebotGraspGripperAdapter`, `TactileGraspDriverWrapper`, `draw_tactile_overlay`).
+- Drop-in LeRobot integration (`LeRobotTactileConfig`, `LeRobotTactileAdapter`, `TactileRobotWrapper`).
+- Real-time OpenCV heatmap, CoP & slip-detection viewer (`rebot-tactile view` & `examples/06_live_heatmap_viewer.py`).
+- Persistent udev rules generator (`rebot-tactile udev-rules`) with automatic fallback for duplicate CP2102 serials.
+- Mounted TPU 95A soft-finger + 0.5 mm PU grip-tape calibration report and YAML defaults.
+
+## [0.1.0] - 2026-11-30
+
+### Added
+- Pure-Python Modbus RTU driver for DFRobot SEN0705 (4x8) tactile arrays (`SEN0705Sensor`, `MockSEN0705Sensor`).
+- 50 Hz multi-threaded asynchronous dual-finger reader (`DualTactileReader`) with auto-reconnect and baseline tare.
+- Feature extractor (`FeatureExtractor`), slip detector (`SlipDetector`), and 4-stage Route 1 grasp controller.
+- Custom support-free V2 TPU 95A Left/Right mirror finger CAD files (`cad/`).
