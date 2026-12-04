@@ -140,6 +140,8 @@ class GraspConfig:
     # --- Lift / hold slip suppression ---
     slip_recovery_step_mm: float = 0.6         # Extra jaw closure per detected slip event
     max_slip_recoveries: int = 6               # Safety cap on total slip re-grasps
+    allow_slip_escalation: bool = True         # Auto-escalate preset tier during transport if slip repeats or hits ceiling
+    max_slip_escalations: int = 2              # Max preset escalations allowed inside background step_hold()
     slip_config: Optional[SlipDetectorConfig] = None
 
     @classmethod
@@ -275,7 +277,9 @@ class TactileGraspController:
         self._state = GraspState.IDLE
         self._cmd_pos_mm: float = 0.0
         self._slip_recoveries: int = 0
+        self._slip_escalations: int = 0
         self._last_slip_recovered: bool = False
+        self._last_slip_escalated: bool = False
         self._last_stiffness_adc_per_mm: Optional[float] = None
 
     @property
@@ -286,6 +290,21 @@ class TactileGraspController:
     def last_slip_recovered(self) -> bool:
         """True if the most recent `step_hold()` call executed a tightening recovery step."""
         return self._last_slip_recovered
+
+    @property
+    def last_slip_escalated(self) -> bool:
+        """True if the most recent `step_hold()` call escalated the grasp force tier."""
+        return self._last_slip_escalated
+
+    @property
+    def slip_recoveries(self) -> int:
+        """Total slip-recovery tightening actions executed since the last `grasp()`."""
+        return self._slip_recoveries
+
+    @property
+    def slip_escalations(self) -> int:
+        """Total automatic force-tier escalations executed during background `step_hold()`."""
+        return self._slip_escalations
 
     @property
     def last_estimated_stiffness(self) -> Optional[float]:
@@ -349,6 +368,7 @@ class TactileGraspController:
 
         self.slip_detector.reset()
         self._slip_recoveries = 0
+        self._slip_escalations = 0
         self._last_stiffness_adc_per_mm = None
         t_start = time.monotonic()
         period = 1.0 / max(1.0, cfg.control_hz)
@@ -389,6 +409,12 @@ class TactileGraspController:
             # Hard RS-00 motor torque guard (uses abs() because RS closing torque is negative!)
             if g_state.torque_nm is not None and abs(g_state.torque_nm) >= (cfg.max_torque_nm - 1e-6):
                 torque_limited = True
+                self._cmd_pos_mm = max(cfg.min_position_mm, g_state.position_mm)
+                self.gripper.command_position(self._cmd_pos_mm, max_torque_nm=cfg.max_torque_nm)
+                if reading.total_force < cfg.touch_force_threshold:
+                    # Allow one tactile poll cycle to catch up with faster motor-torque telemetry
+                    time.sleep(min(0.02, max(0.005, period)))
+                    reading = self.reader.read_latest()
                 self._last_stiffness_adc_per_mm = stiffness_est
                 if reading.total_force >= cfg.touch_force_threshold:
                     self.slip_detector.lock_reference(reading)
@@ -478,10 +504,17 @@ class TactileGraspController:
                     stiffness_est = self._estimate_stiffness(stiffness_samples) or stiffness_est
 
                 ready_for_force = reading.both_contact if cfg.require_both_fingers else reading.any_contact
-                if (
-                    ready_for_force
-                    or reading.total_force >= cfg.target_force
-                    or reading.peak_taxel >= cfg.max_peak_taxel
+                # When require_both_fingers=True and only 1 finger has touched so far, allow a small
+                # self-centering margin (1.6x peak / 1.5x target) before bailing out to FORCE_REGULATE
+                # so lightweight objects (e.g. paper cups) can slide into symmetric two-finger contact.
+                single_finger_guard = (
+                    reading.total_force >= cfg.target_force * 1.5
+                    or reading.peak_taxel >= cfg.max_peak_taxel * 1.6
+                )
+                if ready_for_force or (
+                    single_finger_guard
+                    if cfg.require_both_fingers
+                    else (reading.total_force >= cfg.target_force or reading.peak_taxel >= cfg.max_peak_taxel)
                 ):
                     self._set_state(GraspState.FORCE_REGULATE, reading)
                 else:
@@ -903,14 +936,19 @@ class TactileGraspController:
         """Execute ONE non-blocking hold/slip-suppression control tick.
 
         Call this inside your own B601-RS lift/transport loop at ~50 Hz.
+        When `allow_slip_escalation=True` and slip repeats or hits the current tier's peak/hold
+        ceiling (e.g. a heavy object inside a paper cup starts sliding during retreat), this
+        automatically escalates one preset tier (e.g. `fragile -> soft`) within hardware safety
+        limits so the gripper can save the object mid-air.
         """
         cfg = self.config
         self._last_slip_recovered = False
+        self._last_slip_escalated = False
         reading = self.reader.read_latest()
         g_state = self.gripper.get_state()
         event = self.slip_detector.update(reading)
 
-        if event.slipping and self._slip_recoveries < cfg.max_slip_recoveries:
+        if event.slipping:
             under_force_cap = (
                 reading.total_force < cfg.max_hold_force
                 and reading.peak_taxel < cfg.max_peak_taxel
@@ -918,7 +956,46 @@ class TactileGraspController:
             under_torque_cap = (
                 g_state.torque_nm is None or abs(g_state.torque_nm) < cfg.max_torque_nm
             )
-            if under_force_cap and under_torque_cap:
+            # Only auto-escalate preset mid-air for genuine slip (CoP shift or steep >=32% drop),
+            # not mild ~20% viscoelastic relaxation of plush/foam objects, and cap soft/very_soft
+            # objects at `standard` (L4) so they never ratchet up into `heavy`/`firm`.
+            genuine_slip = (
+                event.cop_shift >= 0.35
+                or event.cop_width_shift >= 0.35
+                or event.force_drop_ratio >= 0.32
+            )
+            soft_object_cap_hit = False
+            if self._last_stiffness_adc_per_mm is not None and self._last_stiffness_adc_per_mm < 450.0:
+                try:
+                    if cfg.preset_name and GraspPreset(cfg.preset_name).level >= GraspPreset.STANDARD.level:
+                        soft_object_cap_hit = True
+                except ValueError:
+                    pass
+            needs_escalation = (
+                cfg.allow_slip_escalation
+                and genuine_slip
+                and not soft_object_cap_hit
+                and self._slip_escalations < cfg.max_slip_escalations
+                and (
+                    not under_force_cap
+                    or self._slip_recoveries >= max(1, cfg.max_slip_recoveries - 2)
+                )
+            )
+            if needs_escalation and under_torque_cap:
+                escalated, _ = self._escalate_config_in_place(TestLiftConfig(escalate_by_preset=True))
+                if escalated:
+                    self._slip_escalations += 1
+                    self._last_slip_escalated = True
+                    cfg.max_slip_recoveries = max(cfg.max_slip_recoveries, self._slip_recoveries + 4)
+                    under_force_cap = (
+                        reading.total_force < cfg.max_hold_force
+                        and reading.peak_taxel < cfg.max_peak_taxel
+                    )
+                    under_torque_cap = (
+                        g_state.torque_nm is None or abs(g_state.torque_nm) < cfg.max_torque_nm
+                    )
+
+            if self._slip_recoveries < cfg.max_slip_recoveries and under_force_cap and under_torque_cap:
                 self._set_state(GraspState.SLIP_RECOVERY, reading)
                 base_pos = min(self._cmd_pos_mm, g_state.position_mm)
                 self._cmd_pos_mm = max(cfg.min_position_mm, base_pos - cfg.slip_recovery_step_mm)
@@ -930,7 +1007,7 @@ class TactileGraspController:
                 self.slip_detector.lock_reference(self.reader.read_latest())
                 self._set_state(GraspState.HOLDING, self.reader.read_latest())
             elif reading.total_force >= cfg.max_hold_force or reading.peak_taxel >= cfg.max_peak_taxel:
-                # Already at force/peak ceiling -> re-lock CoP baseline so it doesn't spam false slip forever
+                # Already at escalated force/peak ceiling -> re-lock CoP baseline so it doesn't spam false slip forever
                 self.slip_detector.lock_reference(reading)
         return event
 

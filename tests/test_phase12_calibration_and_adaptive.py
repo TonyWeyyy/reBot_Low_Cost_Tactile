@@ -260,3 +260,45 @@ def test_calibration_wizard_mock_end_to_end(tmp_path: Path):
     assert len(data["recommended_six_levels"]) == 6
     assert "slip_test" in data
     assert data["slip_test"]["default_triggered"] is True
+
+
+def test_step_hold_mid_air_slip_auto_escalates_preset():
+    """Mid-air slip during Retreat/Return ready auto-escalates fragile -> soft to prevent drops."""
+    left = MockSEN0705Sensor("left", baseline_offset=0.0, noise_std=0.0)
+    right = MockSEN0705Sensor("right", baseline_offset=0.0, noise_std=0.0)
+    gripper = SimulatedB601Gripper(
+        left_sensor=left,
+        right_sensor=right,
+        initial_position_mm=60.0,
+        object_width_mm=42.0,
+        object_stiffness_adc_per_mm=600.0,
+        object_torque_nm_per_mm=0.2,
+    )
+    cfg = GraspConfig.from_preset(GraspPreset.FRAGILE)
+    cfg.auto_tare = False
+    cfg.allow_slip_escalation = True
+    cfg.max_slip_escalations = 2
+
+    with DualTactileReader(left=left, right=right, sample_rate_hz=100.0) as reader:
+        ctrl = TactileGraspController(reader, gripper, cfg)
+        res = ctrl.grasp()
+        assert res.success
+        assert ctrl.config.preset_name == "fragile"
+        pos_before = gripper.get_state().position_mm
+
+        # Simulate repeated mid-air slip events (e.g. heavy cup tilting during Return ready)
+        # SlipDetector requires confirm_frames=2 consecutive frames per slip confirmation.
+        escalated_any = False
+        for i in range(4):
+            gripper.inject_slip(cop_length_shift=0.9 + 0.1 * i, force_scale=0.62)
+            time.sleep(0.025)
+            for _ in range(2):
+                ctrl.step_hold()
+                if ctrl.last_slip_escalated:
+                    escalated_any = True
+
+        assert escalated_any is True
+        assert ctrl.slip_escalations >= 1
+        assert ctrl.config.preset_name in ("soft", "standard")
+        assert ctrl.slip_recoveries >= 3
+        assert gripper.get_state().position_mm < pos_before - 0.3

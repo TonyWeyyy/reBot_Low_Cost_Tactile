@@ -327,6 +327,14 @@ class TactileGraspDriverWrapper:
                     self._slip_stop.wait(0.1)
                     continue
                 ev = self._controller.step_hold()
+                if self._controller.last_slip_escalated:
+                    self.grasp_config = self._controller.config
+                    logger.info(
+                        "[TactileGraspDriver] Mid-air slip auto-escalated -> preset=%s (target=%.0f, peak<=%.0f)",
+                        self.grasp_config.preset_name,
+                        self.grasp_config.target_force,
+                        self.grasp_config.max_peak_taxel,
+                    )
                 if ev.slipping and self._controller.last_slip_recovered and self.on_slip is not None:
                     self.on_slip(ev, self.reader.read_latest())
             except Exception as exc:
