@@ -4,8 +4,9 @@
 
 tactile:
   enabled: true
-  # Bind persistent ports once hardware arrives via:
-  #   rebot-tactile udev-rules --left-port /dev/ttyUSB0 --right-port /dev/ttyUSB1 | sudo tee /etc/udev/rules.d/99-rebot-tactile.rules
+  # Bind persistent ports once hardware arrives (CH343P uses /dev/ttyACM*; legacy CP2102 uses /dev/ttyUSB*):
+  #   rebot-tactile udev-rules --left-port /dev/ttyACM2 --right-port /dev/ttyACM3 | sudo tee /etc/udev/rules.d/99-rebot-tactile.rules
+  #   sudo udevadm control --reload-rules && sudo udevadm trigger && sudo udevadm settle
   left_port: "/dev/tactile_left"
   right_port: "/dev/tactile_right"   # Set to null for single-finger mode
   left_addr: 1

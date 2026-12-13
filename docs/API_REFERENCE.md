@@ -1,6 +1,6 @@
 # `rebot-tactile` API & CLI 参考手册
 
-本文档汇总 `rebot_tactile`（v0.3.0）全部公开 API、数据结构与命令行工具，便于在任意外部机器人项目中即插即用。
+本文档汇总 `rebot_tactile`（v2.0.0）全部公开 API、数据结构与命令行工具，便于在任意外部机器人项目中即插即用。
 
 ---
 
@@ -151,8 +151,8 @@ tl_cfg = cfg.build_test_lift_config() # 解析 test_lift: 配置段
 
 | 命令 | 用途 | 常用参数 |
 | :--- | :--- | :--- |
-| `rebot-tactile scan` | 扫描 USB 串口并可选探测 SEN0705 | `--probe`, `--baud 115200`, `--addr 1` |
-| `rebot-tactile udev-rules` | 生成永久 udev 绑定规则（自动处理同序列号 CP2102） | `--left-port`, `--right-port`, `--left-name`, `--right-name` |
+| `rebot-tactile scan` | 扫描 USB 串口（自动识别 CH343P / CP2102，跳过主板串口与相机）并探测 SEN0705 | `--probe`, `--all-ports`, `--baud 115200`, `--addr 1` |
+| `rebot-tactile udev-rules` | 生成永久 udev 绑定规则（自动屏蔽 Ubuntu `ModemManager`，兼容 CH343P 唯一序列号与同序列号 CP2102） | `--left-port`, `--right-port`, `--left-name`, `--right-name` |
 | `rebot-tactile monitor` | 终端实时流式显示双指 4×8 矩阵与特征 | `--left-port`, `--right-port`, `--mock --dual`, `--once` |
 | `rebot-tactile view` | 打开 OpenCV 实时双指热图 + CoP + 滑移仪表盘 | `--preset`, `--scale 2000`, `--mock` |
 | `rebot-tactile demo` | 运行离线 6 级闭环夹取与滑移抑制演示 | `--preset ultra_fragile..firm`, `--object-width 42`, `--eccentric 0` |

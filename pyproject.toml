@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rebot-tactile"
-version = "0.3.0"
-description = "Plug-and-play tactile sensing, 6-level adaptive force-control, and embodied-AI SDK for Seeed Studio reBot Arm B601-RS + DFRobot SEN0705 (4x8) tactile arrays."
+version = "2.0.0"
+description = "Plug-and-play tactile sensing, 6-level adaptive force-control, CH343P/CP2102 hardware suite, and embodied-AI SDK for Seeed Studio reBot Arm B601-RS + DFRobot SEN0705 (4x8) tactile arrays."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }

@@ -1,21 +1,21 @@
 # reBot Tactile (`rebot-tactile`)
 
-[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-brightgreen.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Hardware](https://img.shields.io/badge/Hardware-B601--RS%20%2B%20SEN0705-orange.svg)](DFROBOT_SEN0705_BUILD_GUIDE.md)
+[![Hardware](https://img.shields.io/badge/Hardware-B601--RS%20%2B%20SEN0705%20%2B%20CH343P-orange.svg)](cad/v13_stealth_ch343p_finger/README_V13.md)
 
-面向 **Seeed Studio reBot Arm B601-RS**（及任意平行夹爪机械臂）与 **DFRobot SEN0705（4×8 柔性阵列压力传感器）** 的**即插即用（Plug-and-Play）软硬件一体化触觉力控与具身数据采集 SDK**。
+面向 **Seeed Studio reBot Arm B601-RS**（及任意平行夹爪机械臂）与 **DFRobot SEN0705（4×8 柔性阵列压力传感器）** 的**即插即用（Plug-and-Play）软硬件一体化触觉力控与具身数据采集 SDK**（**v2.0 全面适配 CH343P 高速 USB-TTL 模块与 V13.1 隐形瘦身防外翻夹爪**）。
 
 已针对 **`rebot_grasp`** 视觉抓取流水线与 **`LeRobot`** 模仿学习生态完成零侵入适配，并在真机上完成空纸杯零变形抓取、左右指灵敏度配平、6 级力控分档与 2D 滑移自救验证。
 
-![DFRobot SEN0705 专用免支撑软指 CAD 与装机图解](cad/dfrobot_4x8_finger_cad_design.png)
+![V13.1 Stealth-Slim CH343P 触觉夹爪双配色总览](cad/v13_stealth_ch343p_finger/v13_stealth_ch343p_design.png)
 
 ---
 
 ## 核心特性
 
-* **零外部协议依赖的 50 Hz 双指驱动**：纯 Python Modbus RTU（CRC-16 / FC `0x04` / FC `0x10`，无需 `modbus_tk`），每指独立线程 50 Hz 异步采集、自动断线重连、健康诊断、空载自动去零漂（Tare）与双 CP2102 永久 udev 串口绑定。
+* **零外部协议依赖的高速双指驱动（原生适配 CH343P / CP2102）**：纯 Python Modbus RTU（CRC-16 / FC `0x04` / FC `0x10`，无需 `modbus_tk`），每指独立线程 50 Hz（裸读可达 110+ Hz）异步采集、自动断线重连、健康诊断、空载自动去零漂（Tare）；内置 `CH343P`（`/dev/ttyACM*`，唯一硬件序列号）与 `CP2102`（`/dev/ttyUSB*`）自动识别、屏蔽 Ubuntu `ModemManager` 抢占及永久 udev 串口绑定。
 * **左右指等力配平 & 物理力（N）标定**：内置 `TactileCalibration` 与 `ForceCalibrationCurve`，支持左右指灵敏度增益归一化（`left_gain` / `right_gain`）及可选多点砝码/推拉力计 `ADC ↔ N` 曲线拟合。
 * **6 级标准化双向自适应力控**：
   * 从超脆弱（草莓/豆腐）到强力夹持（满水瓶/金属件）的 **6 级有序力控阶梯**（`ultra_fragile` → `fragile` → `soft` → `standard` → `heavy` → `firm`）；
@@ -28,7 +28,11 @@
   * **`rebot_grasp` 零侵入代理**：`TactileGraspDriverWrapper` 5 行代码无感替换 `GraspDriver`，自动启用 6 级力控、MIT `kp_scale` 透传、试抬升档、50 Hz 后台防滑与 OpenCV 热图 HUD；
   * **`LeRobot` 严格契约适配器**：`LeRobotTactileAdapter` / `TactileRobotWrapper` 原生兼容 `hw_to_dataset_features()`，支持 `summary`（+11 维）/ `raw64`（+64 维）/ `both`（+75 维）及 `(48, 96, 3)` 触觉热图视频流 + 推理期防压碎保护；
   * **通用平行夹爪接入**：只需传入 2 个回调（`get_state` / `set_position`）即可接入任意自研 SDK 或 ROS 2 节点。
-* **完整硬件 CAD 与装机手册**：附带 100% 水密、0 悬垂免支撑 TPU 95A 左右镜像软指（`.step` / `.stl`），全段 ≥ 2.25 mm 连续托底、零 45° 排线折弯、与原装 `Soft_Gripper_Mount` 零干涉。
+* **完整硬件 CAD 与装机手册（v2.0 全新重构）**：
+  * **🏆 V13.1 Stealth-Slim 隐形瘦身防外翻 CH343P 触觉夹爪（v2.0 旗舰推荐 · 免电烙铁 · 0 支撑）**：专为紫色 **CH343P Type-C 模块（`28.4 × 12.75 × 6.5 mm`）** 与 **DFRobot SEN0705** 从零重构，单指体积仅 `33.06 cm³`（较 V11.2 **瘦身 `-33.6%`**，厚度 `29.80 mm` 内收于 `31.33 mm` 原装银滑块内），采用**倒扣阶梯托轨 + 前后双向硬止口**（合盖可直接外部盲插拔 `9.55 × 11.0 mm` 侧弯 Type-C）、**`2×2` 双排 `M3×25` 纯圆沉孔 + `2.40 mm` 加厚防外翻 Fin-Ray 软指**、**`2.70 mm` 零夹捏 FPC 入口咽喉与 S 弯冗余舱**、以及**三点隐藏齐平锁盖 + 原厂黑绿/钛银免 AMS 撞色造型**，详见 [cad/v13_stealth_ch343p_finger/README_V13.md](cad/v13_stealth_ch343p_finger/README_V13.md)；
+  * **历史兼容方案（完整保留）**：
+    * **V11.2 工程加固版（老款微雪 CP2102 专属）**：超齐平倒扣式 CP2102 免焊 0 支撑方案，详见 [cad/v11_2_hardened_flatcable_finger/README_V11_2.md](cad/v11_2_hardened_flatcable_finger/README_V11_2.md)；
+    * **V1/V2 原装底座兼容版软指**：兼容原装 `Soft_Gripper_Mount` 的单件 TPU 95A 左右镜像软指（[cad/v1_armored_decoupled/](cad/v1_armored_decoupled/)），详见 [DFROBOT_SEN0705_BUILD_GUIDE.md](DFROBOT_SEN0705_BUILD_GUIDE.md)。
 
 ---
 
@@ -90,13 +94,14 @@ pip install -e ".[dev]"
 ## 3 分钟快速上手（CLI）
 
 ```bash
-# 1. 插上双指 CP2102（务必确认跳线帽拨到 VCCIO-5V），扫描并探测 SEN0705
+# 1. 插上双指 CH343P（正面跳过第 4 针 3V3、红线插第 5 针 5V，背面跳线推荐 VIO–3V3），自动扫描并探测 SEN0705
 rebot-tactile scan --probe
 
-# 2. 生成永久 udev 规则，锁定 /dev/tactile_left 和 /dev/tactile_right（防重启串号）
-rebot-tactile udev-rules --left-port /dev/ttyUSB0 --right-port /dev/ttyUSB1 \
+# 2. 生成永久 udev 规则，锁定 /dev/tactile_left 和 /dev/tactile_right（自动按 CH343P 唯一序列号绑定并屏蔽 ModemManager）
+rebot-tactile udev-rules --left-port /dev/ttyACM2 --right-port /dev/ttyACM3 \
   | sudo tee /etc/udev/rules.d/99-rebot-tactile.rules
-sudo udevadm control --reload-rules && sudo udevadm trigger
+sudo udevadm control --reload-rules && sudo udevadm trigger && sudo udevadm settle
+ls -la /dev/tactile_*
 
 # 3. 实时终端查看双指 4x8 压力矩阵（无硬件可加 --mock --dual）
 rebot-tactile monitor --left-port /dev/tactile_left --right-port /dev/tactile_right
@@ -224,7 +229,7 @@ robot = TactileRobotWrapper(
 
 ```text
 reBot_Tactile/
-├── pyproject.toml                         # PEP 621 标准打包配置 (v0.3.0, PEP 561 py.typed)
+├── pyproject.toml                         # PEP 621 标准打包配置 (v2.0.0, PEP 561 py.typed)
 ├── LICENSE                                # MIT License
 ├── CHANGELOG.md                           # 版本更新日志
 ├── README.md                              # 项目总览与快速入门（本文档）
@@ -237,7 +242,10 @@ reBot_Tactile/
 │   ├── CALIBRATION_GUIDE.md               # 6 步装机标定、增益配平与物理力拟合指南
 │   ├── INTEGRATION_REBOT_GRASP.md         # 接入 rebot_grasp 详细步骤
 │   └── INTEGRATION_LEROBOT.md             # 接入 LeRobot / lerobot-record 详细步骤
-├── cad/                                   # V2 专用免支撑软指 CAD（Left / Right 镜像 .step/.stl）
+├── cad/
+│   ├── v13_stealth_ch343p_finger/         # 【v2.0 旗舰推荐】V13.1 隐形瘦身防外翻 CH343P 触觉夹爪（0 支撑 + 参数化源码）
+│   ├── v11_2_hardened_flatcable_finger/   # V11.2 老款 CP2102 工程加固倒扣版（保留兼容）
+│   └── v1_armored_decoupled/              # V1/V2 原装底座兼容单件式免支撑软指 CAD
 ├── urdf/                                  # reBot Arm B601-RS 原始机械结构与 URDF 参考
 ├── src/rebot_tactile/                     # 核心 SDK 源码（PEP 561 typed）
 │   ├── py.typed                           # 静态类型检查标记
@@ -250,14 +258,14 @@ reBot_Tactile/
 │   ├── gripper.py                         # GripperInterface / CallbackGripperAdapter / SimulatedB601Gripper
 │   ├── controller.py                      # 6 级双向闭环力控、刚度估计与 Test-Lift 自适应控制器
 │   ├── config.py                          # TactileSystemConfig（YAML/dict 配置与工厂方法）
-│   ├── ports.py                           # USB 串口探测 & 双 CP2102 永久 udev 规则生成
+│   ├── ports.py                           # USB 串口智能探测 (CH343P/CP2102) & 防 ModemManager 永久 udev 规则生成
 │   ├── viewer.py                          # OpenCV 实时双指热图、CoP 与滑移监控窗口
 │   ├── cli.py                             # `rebot-tactile` 命令行工具
 │   └── integrations/
 │       ├── rebot_grasp.py                 # RebotGraspGripperAdapter / TactileGraspDriverWrapper / HUD
 │       └── lerobot.py                     # LeRobotTactileConfig / LeRobotTactileAdapter / TactileRobotWrapper
 ├── examples/                              # 8 个独立可运行示例（01 裸读 -> 08 试抬自适应）
-└── tests/                                 # 41 项 pytest 自动化单元测试
+└── tests/                                 # 44 项 pytest 自动化单元测试
 ```
 
 ---

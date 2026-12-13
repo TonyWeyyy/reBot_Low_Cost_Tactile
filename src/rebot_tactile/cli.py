@@ -8,7 +8,7 @@ import time
 
 from .controller import GraspConfig, GraspPreset, TactileGraspController
 from .gripper import SimulatedB601Gripper
-from .ports import discover_tactile_ports, generate_udev_rules
+from .ports import discover_tactile_ports, generate_udev_rules, identify_adapter
 from .reader import DualTactileReader
 from .sensor import MockSEN0705Sensor, SEN0705Sensor
 
@@ -22,6 +22,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         probe_sen0705=args.probe,
         baudrate=args.baud,
         addr=args.addr,
+        usb_only=not args.all_ports,
     )
     if not ports:
         print("No USB serial ports detected.")
@@ -30,12 +31,14 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     print(f"Found {len(ports)} serial port(s):")
     for p in ports:
         vid_pid = f"{p.vid:04x}:{p.pid:04x}" if (p.vid is not None and p.pid is not None) else "n/a"
+        chip = identify_adapter(p.vid, p.pid)
+        chip_str = f" [{chip}]" if chip else ""
         sen_str = ""
         if p.is_sen0705 is True:
             sen_str = f"  [SEN0705 4x8 OK, fw=0x{p.firmware_version:04x}]"
         elif p.is_sen0705 is False:
             sen_str = "  [not SEN0705 / no reply]"
-        print(f"  {p.device}  ({vid_pid})  {p.description}{sen_str}")
+        print(f"  {p.device}  ({vid_pid}){chip_str}  {p.description}{sen_str}")
         if p.serial_number:
             print(f"      serial : {p.serial_number}")
         if p.by_id:
@@ -223,13 +226,14 @@ def main(argv=None) -> int:
 
     p_scan = sub.add_parser("scan", help="List USB serial ports and optionally probe SEN0705 sensors")
     p_scan.add_argument("--probe", action="store_true", help="Send Modbus query to detect SEN0705 sensors")
+    p_scan.add_argument("--all-ports", action="store_true", help="Include non-USB /dev/ttyS* and camera serial endpoints")
     p_scan.add_argument("--baud", type=int, default=115200)
     p_scan.add_argument("--addr", type=int, default=1)
     p_scan.set_defaults(func=_cmd_scan)
 
     p_udev = sub.add_parser("udev-rules", help="Generate persistent /dev/tactile_left & /dev/tactile_right udev rules")
-    p_udev.add_argument("--left-port", default=None, help="Current left finger port (e.g. /dev/ttyUSB0)")
-    p_udev.add_argument("--right-port", default=None, help="Current right finger port (e.g. /dev/ttyUSB1)")
+    p_udev.add_argument("--left-port", default=None, help="Current left finger port (e.g. /dev/ttyACM2 or /dev/ttyUSB0)")
+    p_udev.add_argument("--right-port", default=None, help="Current right finger port (e.g. /dev/ttyACM3 or /dev/ttyUSB1)")
     p_udev.add_argument("--left-name", default="tactile_left")
     p_udev.add_argument("--right-name", default="tactile_right")
     p_udev.set_defaults(func=_cmd_udev_rules)

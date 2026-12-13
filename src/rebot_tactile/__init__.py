@@ -26,7 +26,7 @@ from .integrations import (
     draw_tactile_overlay,
 )
 from .modbus import BaudCode, ModbusError, SampleRateCode
-from .ports import SerialPortInfo, discover_tactile_ports, generate_udev_rules
+from .ports import KNOWN_USB_TTL_ADAPTERS, SerialPortInfo, discover_tactile_ports, generate_udev_rules, identify_adapter
 from .reader import DualTactileReader
 from .sensor import MockSEN0705Sensor, SEN0705Sensor, TactileSensor
 from .types import (
@@ -41,7 +41,7 @@ from .types import (
     TestLiftResult,
 )
 
-__version__ = "0.3.0"
+__version__ = "2.0.0"
 
 __all__ = [
     "__version__",
@@ -67,7 +67,9 @@ __all__ = [
     "SampleRateCode",
     # Config & USB Port Discovery
     "TactileSystemConfig",
+    "KNOWN_USB_TTL_ADAPTERS",
     "SerialPortInfo",
+    "identify_adapter",
     "discover_tactile_ports",
     "generate_udev_rules",
     # Sensors & Reader

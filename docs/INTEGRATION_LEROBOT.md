@@ -31,11 +31,11 @@
 pip install "rebot-tactile[all] @ git+https://github.com/TonyWeyyy/reBot_Tactile.git"
 # 或本地可编辑安装：pip install -e /path/to/reBot_Tactile
 
-# 2. 扫描传感器并永久绑定 /dev/tactile_left 与 /dev/tactile_right
+# 2. 扫描传感器并永久绑定 /dev/tactile_left 与 /dev/tactile_right（CH343P 为 /dev/ttyACM*，老款 CP2102 为 /dev/ttyUSB*）
 rebot-tactile scan --probe
-rebot-tactile udev-rules --left-port /dev/ttyUSB0 --right-port /dev/ttyUSB1 \
+rebot-tactile udev-rules --left-port /dev/ttyACM2 --right-port /dev/ttyACM3 \
   | sudo tee /etc/udev/rules.d/99-rebot-tactile.rules
-sudo udevadm control --reload-rules && sudo udevadm trigger
+sudo udevadm control --reload-rules && sudo udevadm trigger && sudo udevadm settle
 ```
 
 ---

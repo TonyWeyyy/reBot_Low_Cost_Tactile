@@ -2,7 +2,9 @@
 
 本文档面向 **reBot Arm B601-RS** 机械臂 + **DFRobot SEN0705（4×8 柔性阵列压力传感器，99 元套装）** 方案，提供从 **核心疑问解答 → 物料采购清单 → 免支撑 3D 打印 → 硬件安装接线 → 串口软件测试** 的完整落地流程。
 
-![DFRobot SEN0705 专用软指 CAD 结构验证与免支撑 3D 打印示意](cad/dfrobot_4x8_finger_cad_design.png)
+![V13.1 Stealth-Slim CH343P 触觉夹爪 3D 装配总览](cad/v13_stealth_ch343p_finger/v13_stealth_ch343p_design.png)
+
+> **v2.0 硬件升级说明**：最新 **V13.1 隐形瘦身防外翻 CH343P 触觉夹爪**（将 `20×12 mm` 采集板与 `28.4×12.75×6.5 mm` 紫色 CH343P 全部内置于单指壳体、0 支撑打印、免电烙铁）详见 [cad/v13_stealth_ch343p_finger/README_V13.md](cad/v13_stealth_ch343p_finger/README_V13.md)；本文保留通用的 SEN0705 采购、原装底座兼容软指（现位于 `cad/v1_armored_decoupled/`）与 CH343P/CP2102 接线排错参考。
 
 ---
 
@@ -59,7 +61,7 @@ rebot_tactile/
 | 序号 | 物品名称 | 具体型号 / 淘宝搜索关键词 | 单指数量 | 双指数量 | 预估费用 | 备注说明 |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
 | **1** | 4×8 柔性阵列触觉传感器套装 | **DFRobot `SEN0705`**（99元套餐：含 4×8 传感器 + 20×12mm 转接板 + 30cm 硅胶线） | 1 套 | 2 套 | 99 / 198 元 | 核心传感器与采集器一体 |
-| **2** | **USB 转 TTL 串口模块（5V）** | **微雪 `CP2102` USB 转 UART 模块（Type-C 接口，带 `3V3/VCCIO/5V` 跳线帽 + SP0503 保护）** | 1 个 | **2 个** | 15–30 元 | **必买！** Linux 原生免驱、串口 3.3V 电平安全且 `VCCIO` 可跳 `5V` 供电；**到手务必把黄色跳线帽拨到 `VCCIO–5V`！** |
+| **2** | **USB 转 TTL 串口模块（v2.0 推荐 CH343P）** | **紫色 `CH343P` Type-C 高速 USB 转 UART 模块（`28.4×12.75×6.5 mm`，带 `5V/VIO/3V3` 跳线帽，最高 6Mbps）** *(兼容老款微雪 CP2102)* | 1 个 | **2 个** | 10–20 元 | **v2.0 推荐！** Linux 原生 `cdc_acm` 免驱（`/dev/ttyACM*`）且自带独立唯一硬件序列号；背面跳线推荐拨至 **`VIO–3V3`**，正面红线接第 5 针 **`5V`**（跳过第 4 针 `3V3`）！ |
 | **3** | **高柔屏蔽 USB 数据线** | **USB-A 转 Type-C 高柔数据线，长度 1.5 米或 2.0 米** | 1 根 | 2 根 | 已有 / 15–30 元 | 确认支持**数据传输**（非纯充电线）且线身足够柔软 |
 | **4** | **最外层防滑保护贴** | **ANONYMOUS `0.5 mm` 黑色平纹聚氨酯鼠标防滑贴（德国 TESA 单面背胶）** | 1 份 | 1 份 | 10–15 元 | **强烈推荐！** 0.5 mm 平纹高摩擦、耐磨抗划伤且不吃 20 g 灵敏度；**切勿用蓝色导热硅胶片！** |
 | **5** | **固定主板胶 + 绝缘封口胶带** | **`3M 4905 / 5915` `0.5 mm` 厚透明亚克力 VHB 双面胶（宽 10 mm）** + **Kapton 聚酰亚胺高温绝缘胶带（宽 10 mm）** | 各 1 卷 | 各 1 卷 | 15–20 元 | `0.5 mm` 泡棉胶自适应吃平主板 B 面贴片芯片且牢粘 TPU；Kapton 用于沉槽封口与手腕 CP2102 背面绝缘防短路 |
@@ -101,23 +103,23 @@ rebot_tactile/
    * 将 30 cm 硅胶线的小白插头插入采集板 **B 面（背面）** 的 4P 白色卧式插座。
    * 将硅胶线另一端接到 **USB 转 TTL 模块**，**注意 TX/RX 必须交叉对接**：
 
-| SEN0705 硅胶线颜色 | 采集板引脚（丝印） | 接微雪 CP2102 模块排针（从上到下） | 说明 |
-| :---: | :---: | :---: | :--- |
-| **🔴 红色 (Red)** | **`+`** | **第 1 针 `VCCIO`**（⚠️ **务必先将黄色跳线帽拨到 `VCCIO–5V`！**） | DC 5V 供电输入 |
-| **⚫ 黑色 (Black)** | **`-`** | **第 2 针 `GND`** | 电源地 |
-| **🔵 蓝色 (Blue)** | **`R`**（传感器 RX） | **第 3 针 `TXD<--`**（模块发送 → 传感器 RX） | 恰好顺插，无需绕线！ |
-| **🟢 绿色 (Green)** | **`T`**（传感器 TX） | **第 4 针 `RXD-->`**（传感器 TX → 模块接收） | 恰好顺插，无需绕线！ |
+| SEN0705 硅胶线颜色 | 采集板引脚（丝印） | 接 CH343P 模块正面排针（推荐） | 接老款微雪 CP2102 排针 | 说明 |
+| :---: | :---: | :---: | :---: | :--- |
+| **🔴 红色 (Red)** | **`+`** | **第 5 针 `5V`**（⚠️ **跳过第 4 针 `3V3`！**） | 第 1 针 `VCCIO`（跳 `5V`） | DC 5V 供电输入 |
+| **⚫ 黑色 (Black)** | **`-`** | **第 3 针 `GND`** | 第 2 针 `GND` | 电源地 |
+| **🔵 蓝色 (Blue)** | **`R`**（传感器 RX） | **第 1 针 `TX`**（交叉对接） | 第 3 针 `TXD<--` | 模块发送 → 传感器 RX |
+| **🟢 绿色 (Green)** | **`T`**（传感器 TX） | **第 2 针 `RX`**（交叉对接） | 第 4 针 `RXD-->` | 传感器 TX → 模块接收 |
 
-> 核对官方 Wiki 接线图与微雪 CP2102 引脚确认：30 cm 硅胶线末端本身就是标准 2.54 mm 杜邦母头，从上到下依次直插 CP2102 前 4 针（底下的 `RTS / CTS` 悬空）；且 Linux 内核自带 `cp210x` 免驱。
+> **CH343P 背面跳线帽**：推荐短接 **`VIO–3V3`**（3.3V TTL 电平最保护采集板 MCU，同时正面第 5 针 `5V` 仍独立输出 5V 供电）。Linux 下 CH343P 识别为 `/dev/ttyACM*`，老款 CP2102 识别为 `/dev/ttyUSB*`。
 
 3. **上机通电验证 & 永久锁定左右指串口名**：
-   * 把两块 CP2102 插到电脑，在 Linux 终端扫描传感器并生成永久 udev 规则（避免重启后 `/dev/ttyUSB0` 与 `/dev/ttyUSB1` 互换）：
+   * 把两块 CH343P 插到电脑，在 Linux 终端扫描传感器并生成永久 udev 规则（自动屏蔽 Ubuntu `ModemManager` 抢占并按唯一序列号绑定）：
      ```bash
      pip install -e ".[all]"
      rebot-tactile scan --probe
-     rebot-tactile udev-rules --left-port /dev/ttyUSB0 --right-port /dev/ttyUSB1 \
+     rebot-tactile udev-rules --left-port /dev/ttyACM2 --right-port /dev/ttyACM3 \
        | sudo tee /etc/udev/rules.d/99-rebot-tactile.rules
-     sudo udevadm control --reload-rules && sudo udevadm trigger
+     sudo udevadm control --reload-rules && sudo udevadm trigger && sudo udevadm settle
      rebot-tactile monitor --left-port /dev/tactile_left --right-port /dev/tactile_right
      ```
    * 用手指轻轻按压黑色感应区不同位置，观察 CP2102 的 `TX / RX` 指示灯高频闪烁，且终端 4×8 共 32 个数值随按压位置与力度灵敏跳动；测试通过后再拔掉 USB 进行装指！

@@ -145,6 +145,44 @@ def test_udev_rules_unique_vs_duplicate_cp2102_serials():
     assert 'ENV{ID_PATH}=="pci-0000:00:14.0-usb-0:2:1.0"' in rules_dup
 
 
+def test_udev_rules_ch343p_ttyacm_modem_manager_ignore():
+    """Verify WCH CH343P (/dev/ttyACM*, VID 1a86:55d3) udev rules block Ubuntu ModemManager probing."""
+    p_l = SerialPortInfo(
+        device="/dev/ttyACM0",
+        description="USB Single Serial (CH343)",
+        hwid="USB VID:PID=1A86:55D3",
+        vid=0x1A86,
+        pid=0x55D3,
+        serial_number="586A012345",
+        by_path="/dev/serial/by-path/pci-0000:00:14.0-usb-0:3:1.0",
+    )
+    p_r = SerialPortInfo(
+        device="/dev/ttyACM1",
+        description="USB Single Serial (CH343)",
+        hwid="USB VID:PID=1A86:55D3",
+        vid=0x1A86,
+        pid=0x55D3,
+        serial_number="586A012346",
+        by_path="/dev/serial/by-path/pci-0000:00:14.0-usb-0:4:1.0",
+    )
+    rules = generate_udev_rules(p_l, p_r)
+    assert 'ATTRS{idVendor}=="1a86"' in rules
+    assert 'ATTRS{idProduct}=="55d3"' in rules
+    assert 'ATTRS{serial}=="586A012345"' in rules
+    assert 'ENV{ID_MM_DEVICE_IGNORE}="1"' in rules
+    assert 'ENV{ID_MM_PORT_IGNORE}="1"' in rules
+    assert "udevadm settle" in rules
+
+
+def test_identify_adapter_and_v2_version():
+    import rebot_tactile
+
+    assert rebot_tactile.__version__ == "2.0.0"
+    assert rebot_tactile.identify_adapter(0x1A86, 0x55D3) == "CH343P"
+    assert rebot_tactile.identify_adapter(0x10C4, 0xEA60) == "CP2102"
+    assert rebot_tactile.identify_adapter(0x1234, 0x5678) is None
+
+
 def test_cli_demo_and_monitor_mock():
     assert cli_main(["demo", "--preset", "fragile", "--object-width", "42"]) == 0
     assert cli_main(["monitor", "--mock", "--dual", "--once"]) == 0

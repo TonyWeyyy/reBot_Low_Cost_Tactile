@@ -17,20 +17,20 @@
 pip install "rebot-tactile[all] @ git+https://github.com/TonyWeyyy/reBot_Tactile.git"
 # 或本地可编辑安装：pip install -e /path/to/reBot_Tactile
 
-# 2. 插上两块 CP2102（记得把黄色跳线帽拨到 VCCIO-5V），扫描并探测 SEN0705
+# 2. 插上两块 CH343P（正面红线插第 5 针 5V、跳过第 4 针 3V3，背面跳线推荐 VIO–3V3；若用旧 CP2102 则拨到 VCCIO-5V），扫描探测 SEN0705
 rebot-tactile scan --probe
 
-# 3. 永久绑定左右指设备名 /dev/tactile_left 和 /dev/tactile_right（防止重启后 ttyUSB0/1 互换！）
-rebot-tactile udev-rules --left-port /dev/ttyUSB0 --right-port /dev/ttyUSB1 \
+# 3. 永久绑定左右指设备名 /dev/tactile_left 和 /dev/tactile_right（自动屏蔽 ModemManager 并按唯一序列号锁定！）
+rebot-tactile udev-rules --left-port /dev/ttyACM2 --right-port /dev/ttyACM3 \
   | sudo tee /etc/udev/rules.d/99-rebot-tactile.rules
-sudo udevadm control --reload-rules && sudo udevadm trigger
+sudo udevadm control --reload-rules && sudo udevadm trigger && sudo udevadm settle
 
 # 4. 验证双指 50 Hz 实时数据
 rebot-tactile monitor --left-port /dev/tactile_left --right-port /dev/tactile_right
 ```
 
 > **如何区分哪根是左指、哪根是右指？**
-> 先运行 `rebot-tactile monitor --left-port /dev/ttyUSB0 --right-port /dev/ttyUSB1`，用手轻捏**左指**传感器，看终端 `[LEFT]` 还是 `[RIGHT]` 跳数；若反了，在执行 `udev-rules` 时把 `--left-port` 和 `--right-port` 对调即可。
+> 先运行 `rebot-tactile monitor --left-port /dev/ttyACM2 --right-port /dev/ttyACM3`（CP2102 为 `ttyUSB0/1`），用手轻捏**左指**传感器，看终端 `[LEFT]` 还是 `[RIGHT]` 跳数；若反了，在执行 `udev-rules` 时把 `--left-port` 和 `--right-port` 对调即可。
 
 ---
 

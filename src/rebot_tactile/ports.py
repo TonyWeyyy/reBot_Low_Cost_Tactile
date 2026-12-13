@@ -1,18 +1,36 @@
-"""USB serial port discovery & Linux udev rule generator for dual CP2102 / SEN0705 setups.
+"""USB serial port discovery & Linux udev rule generator for dual CH343P / CP2102 / SEN0705 setups.
 
-When using two identical USB-to-TTL adapters (e.g. two Waveshare CP2102 Type-C boards),
-Linux `/dev/ttyUSB0` and `/dev/ttyUSB1` can swap order across reboots. This module helps
-identify connected SEN0705 sensors and generate persistent `/dev/tactile_left` and
-`/dev/tactile_right` symlinks via udev rules.
+When using two identical USB-to-TTL adapters (e.g. two WCH CH343P `/dev/ttyACM*` or Waveshare CP2102
+`/dev/ttyUSB*` Type-C boards), device numbers can swap order across reboots, and Ubuntu `ModemManager`
+may probe newly connected `ttyACM*` ports with `AT` commands. This module identifies connected SEN0705
+sensors and generates persistent `/dev/tactile_left` and `/dev/tactile_right` symlinks via udev rules
+with `ModemManager` ignore flags enabled automatically.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from .sensor import SEN0705Sensor
+
+# Known USB-to-TTL serial adapters used with DFRobot SEN0705 tactile fingers
+KNOWN_USB_TTL_ADAPTERS: Dict[Tuple[int, int], str] = {
+    (0x1A86, 0x55D3): "CH343P",
+    (0x1A86, 0x55D4): "CH9102",
+    (0x1A86, 0x7523): "CH340/CH341",
+    (0x10C4, 0xEA60): "CP2102",
+    (0x0403, 0x6001): "FT232",
+    (0x0403, 0x6015): "FT231X",
+}
+
+
+def identify_adapter(vid: Optional[int], pid: Optional[int]) -> Optional[str]:
+    """Return human-readable USB-TTL adapter chip name (e.g. 'CH343P', 'CP2102') if recognized."""
+    if vid is None or pid is None:
+        return None
+    return KNOWN_USB_TTL_ADAPTERS.get((vid, pid))
 
 
 @dataclass(frozen=True)
@@ -107,8 +125,15 @@ def discover_tactile_ports(
     baudrate: int = 115200,
     addr: int = 1,
     timeout: float = 0.15,
+    usb_only: bool = True,
 ) -> List[SerialPortInfo]:
-    """List available USB serial ports and optionally probe each for a DFRobot SEN0705."""
+    """List available USB serial ports and optionally probe each for a DFRobot SEN0705.
+
+    When `usb_only=True` (default), non-USB motherboard ports (`/dev/ttyS*`) are skipped,
+    and `--probe` avoids sending Modbus frames to non-UART USB devices (e.g. USB cameras
+    exposing unrelated `/dev/ttyACM*` endpoints) unless their VID:PID is a recognized USB-TTL
+    bridge (CH343P, CP2102, CH340, FTDI, etc.).
+    """
     try:
         from serial.tools import list_ports  # type: ignore
     except ImportError:
@@ -123,11 +148,17 @@ def discover_tactile_ports(
     results: List[SerialPortInfo] = []
 
     for p in sorted(list_ports.comports(), key=lambda x: x.device):
+        if usb_only and p.vid is None:
+            continue
         real_dev = str(Path(p.device).resolve()) if Path(p.device).exists() else p.device
         is_sen: Optional[bool] = None
         fw_ver: Optional[int] = None
 
-        if probe_sen0705:
+        desc_l = (p.description or "").lower()
+        looks_like_camera = "camera" in desc_l or "webcam" in desc_l
+        should_probe = probe_sen0705 and (not usb_only or identify_adapter(p.vid, p.pid) is not None or not looks_like_camera)
+
+        if should_probe:
             try:
                 sensor = SEN0705Sensor(
                     port=p.device,
@@ -184,6 +215,8 @@ def _udev_rule_line(info: SerialPortInfo, symlink_name: str, prefer_serial: bool
     elif info.location:
         clauses.append(f'KERNELS=="{info.location}"')
 
+    clauses.append('ENV{ID_MM_DEVICE_IGNORE}="1"')
+    clauses.append('ENV{ID_MM_PORT_IGNORE}="1"')
     clauses.append(f'SYMLINK+="{symlink_name}"')
     clauses.append('MODE="0666"')
     return ", ".join(clauses)
@@ -213,8 +246,8 @@ def generate_udev_rules(
     prefer_serial = not duplicate_serial
 
     lines = [
-        "# Persistent udev symlinks for reBot B601-RS DFRobot SEN0705 tactile fingers",
-        "# Install: sudo tee /etc/udev/rules.d/99-rebot-tactile.rules && sudo udevadm control --reload-rules && sudo udevadm trigger",
+        "# Persistent udev symlinks for reBot B601-RS DFRobot SEN0705 tactile fingers (CH343P / CP2102)",
+        "# Install: sudo tee /etc/udev/rules.d/99-rebot-tactile.rules && sudo udevadm control --reload-rules && sudo udevadm trigger && sudo udevadm settle",
     ]
     if duplicate_serial:
         lines.append(
