@@ -69,7 +69,8 @@ class TactileSensor(ABC):
 class SEN0705Sensor(TactileSensor):
     """DFRobot SEN0705 (4x8) UART Modbus RTU hardware driver.
 
-    Communicates directly over a USB-to-TTL serial port (e.g. `/dev/ttyUSB0` or `COM3`)
+    Communicates directly over a USB-to-TTL serial port (e.g. `/dev/tactile_left`,
+    `/dev/ttyACM2` for CH343P, `/dev/ttyUSB0` for CP2102, or `COM3`)
     with zero dependency on `modbus_tk` or Raspberry Pi hardcoded ports.
     """
 
@@ -87,7 +88,7 @@ class SEN0705Sensor(TactileSensor):
     ) -> None:
         """
         Args:
-            port: Serial port path (e.g. '/dev/ttyUSB0', '/dev/serial/by-id/...', 'COM3').
+            port: Serial port path (e.g. '/dev/tactile_left', '/dev/ttyACM2', '/dev/ttyUSB0', '/dev/serial/by-id/...', 'COM3').
             addr: Modbus RTU slave address [1..255] (factory default: 1).
             baudrate: UART baudrate (9600, 57600, 115200, 921600; factory default: 115200).
             sample_rate_hz: Sensor internal scan frequency (20 or 50; recommended: 50).

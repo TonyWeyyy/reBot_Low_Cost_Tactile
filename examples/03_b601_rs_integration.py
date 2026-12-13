@@ -45,8 +45,8 @@ class _DummyB601Arm:
 
 
 def run_b601_tactile_pick(
-    left_port: str = "/dev/ttyUSB0",
-    right_port: Optional[str] = "/dev/ttyUSB1",
+    left_port: str = "/dev/tactile_left",
+    right_port: Optional[str] = "/dev/tactile_right",
     preset: GraspPreset = GraspPreset.FRAGILE,
 ) -> None:
     arm = _DummyB601Arm()
