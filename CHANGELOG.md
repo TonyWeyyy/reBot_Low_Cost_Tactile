@@ -16,6 +16,9 @@ All notable changes to `rebot-tactile` are documented in this file.
   - `discover_tactile_ports(usb_only=True)` now skips non-USB `/dev/ttyS*` ports and avoids probing USB camera CDC endpoints during `--probe` (sub-second probing; `--all-ports` preserves legacy full scan).
   - `generate_udev_rules()` automatically injects `ENV{ID_MM_DEVICE_IGNORE}="1", ENV{ID_MM_PORT_IGNORE}="1"` to block Ubuntu `ModemManager` from hijacking CH343P `/dev/ttyACM*` ports, binds by unique CH343P factory serials, and documents `sudo udevadm settle`.
 - **Documentation & tests**: Updated `README.md`, `DFROBOT_SEN0705_BUILD_GUIDE.md`, `configs/tactile_default.yaml`, `docs/`, and added CH343P udev & adapter unit tests (`44 passed`).
+- **V13.1 + CH343P real-hardware calibration sync (2026-12-18)**:
+  - Re-calibrated on physical V13.1 dual-row anti-splay fingers (`left_gain=0.8561`, `right_gain=1.1681`, balanced `bal: +0.155 -> -0.003`, `0.0` idle baseline/drift).
+  - Updated 6-level `GraspConfig.from_preset()` defaults (`320 / 510 / 1550 / 4710 / 6920 / 10160`), `configs/tactile_default.yaml`, and `configs/tactile_calibration_report.json`.
 
 ## [0.3.0] - 2026-12-04
 

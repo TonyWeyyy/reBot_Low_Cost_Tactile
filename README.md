@@ -139,16 +139,16 @@ TEST_LIFT (可选 2 cm 谨慎试抬：50 Hz 监测 2D 滑移 -> 自动沿 6 级�
 HOLDING ◄──► SLIP_RECOVERY (搬运期 50 Hz 监测 CoP_l / CoP_w 漂移或掉力 -> 微闭补夹)
 ```
 
-以下默认值已基于 **B601-RS + TPU 95A 软指 + 0.5 mm PU 防滑贴** 真机配平实测校准（`left_gain=1.1529`, `right_gain=0.8673`）：
+以下默认值已基于 **B601-RS V13.1 防外翻 TPU 95A 软指 + CH343P + 0.5 mm PU 防滑贴** 真机配平实测校准（`left_gain=0.8561`, `right_gain=1.1681`）：
 
 | 级别 | 预设 (`GraspPreset`) | `target_force` | `max_peak_taxel` | `max_hold_force` | `kp_scale` | `max_torque_nm` | 适用物体 |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **L1** | `ULTRA_FRAGILE` | `180` | `110` | `360` | `0.60` | `0.8 N·m` | 草莓、豆腐、熟番茄、超薄软包 |
-| **L2** | `FRAGILE` | `260` | `140` | `500` | `0.70` | `1.2 N·m` | 空纸杯（零变形实测）、鸡蛋、薄纸盒 |
-| **L3** | `SOFT` | `770` | `330` | `1620` | `0.85` | `2.0 N·m` | 香蕉、海绵、面包、软质水果 |
-| **L4** | `STANDARD` | `1550` | `520` | `3800` | `1.00` | `3.5 N·m` | 积木、空瓶、日用塑料盒 |
-| **L5** | `HEAVY` | `3800` | `880` | `8200` | `1.00` | `4.5 N·m` | 陶瓷马克杯、半满水瓶 |
-| **L6** | `FIRM` | `7500` | `1200` | `14000` | `1.00` | `5.5 N·m` | 满水瓶、金属工具、光滑硬圆柱 |
+| **L1** | `ULTRA_FRAGILE` | `320` | `350` | `610` | `0.60` | `0.8 N·m` | 草莓、豆腐、熟番茄、超薄软包 |
+| **L2** | `FRAGILE` | `510` | `520` | `970` | `0.70` | `1.2 N·m` | 空纸杯、鸡蛋、薄纸盒 |
+| **L3** | `SOFT` | `1550` | `870` | `3260` | `0.85` | `2.0 N·m` | 香蕉、海绵、面包、软质水果 |
+| **L4** | `STANDARD` | `4710` | `1460` | `11780` | `1.00` | `3.5 N·m` | 积木、空瓶、日用塑料盒 |
+| **L5** | `HEAVY` | `6920` | `1600` | `14530` | `1.00` | `4.5 N·m` | 陶瓷马克杯、半满水瓶 |
+| **L6** | `FIRM` | `10160` | `1760` | `19310` | `1.00` | `5.5 N·m` | 满水瓶、金属工具、光滑硬圆柱 |
 
 ---
 
@@ -170,8 +170,8 @@ from rebot_tactile import (
 reader = DualTactileReader.from_ports(
     left_port="/dev/tactile_left",
     right_port="/dev/tactile_right",
-    left_gain=1.1529,
-    right_gain=0.8673,
+    left_gain=0.8561,
+    right_gain=1.1681,
 )
 gripper = CallbackGripperAdapter(
     get_state=lambda: GripperState(position_mm=arm.get_width_mm(), torque_nm=arm.get_torque_nm()),
@@ -213,11 +213,11 @@ robot = TactileRobotWrapper(
     LeRobotTactileConfig(
         left_port="/dev/tactile_left",
         right_port="/dev/tactile_right",
-        left_gain=1.1529,
-        right_gain=0.8673,
+        left_gain=0.8561,
+        right_gain=1.1681,
         feature_mode="summary",       # summary(+11维) | raw64(+64维) | both(+75维) | none
         include_image=False,          # True 时额外输出 (48, 96, 3) observation.images.tactile
-        safety_max_peak_taxel=1200.0, # 推理期防压碎保护
+        safety_max_peak_taxel=1760.0, # 推理期防压碎保护
     ),
 )
 # 完整步骤见 docs/INTEGRATION_LEROBOT.md

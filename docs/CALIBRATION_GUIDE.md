@@ -69,8 +69,8 @@ python3 examples/07_calibrate_thresholds.py --mock
 
 ```yaml
 tactile:
-  left_gain: 1.1529
-  right_gain: 0.8673
+  left_gain: 0.8561
+  right_gain: 1.1681
   force_calibration: null   # 若做了步骤 4，粘贴 report["force_calibration"] 即可
   slip_overrides:
     cop_shift_threshold: 0.38
@@ -78,4 +78,4 @@ tactile:
     force_drop_ratio_threshold: 0.20
 ```
 
-> **经验提示**：对于空纸杯这类极易变形物体，建议在真机实际闭合测试中微调 `fragile` 的 `target_force` 与 `max_peak_taxel`（例如本仓库已验证的 `target_force=260, max_peak_taxel=140, kp_scale=0.70`），以确保零压痕抓取。
+> **经验提示**：对于空纸杯这类极易变形物体，建议在真机实际闭合测试中微调 `fragile` 的 `target_force` 与 `max_peak_taxel`（例如 V13.1 当前基线为 `target_force=510, max_peak_taxel=520, kp_scale=0.70`），以确保零压痕抓取。

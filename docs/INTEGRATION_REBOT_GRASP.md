@@ -46,8 +46,8 @@ tactile:
   baudrate: 115200
   sample_rate_hz: 50
   threshold: 20
-  left_gain: 1.1529                  # 由 examples/07_calibrate_thresholds.py 配平得出
-  right_gain: 0.8673
+  left_gain: 0.8561                  # 由 examples/07_calibrate_thresholds.py 配平得出
+  right_gain: 1.1681
   preset: "standard"                 # 6 级可选: ultra_fragile / fragile / soft / standard / heavy / firm
   enable_slip_guard: true            # 抬臂/搬运期间后台 50 Hz 主动防滑
   test_lift:

@@ -114,11 +114,11 @@ class GraspConfig:
     timeout_s: float = 8.0               # Max seconds allowed for grasp() to reach HOLDING
 
     # --- Tactile force thresholds (SEN0705 12-bit corrected ADC sum across active fingers) ---
-    # Calibrated on mounted B601-RS TPU 95A soft fingers + 0.5 mm PU grip tape (2026-12-04, gain-balanced)
-    touch_force_threshold: float = 120.0      # Any single finger F_sum triggering touch slowdown
-    target_force: float = 1550.0              # Desired total_force (sum across active fingers) for hold
-    max_hold_force: float = 3800.0            # Hard upper force cap during slip recovery / escalation
-    max_peak_taxel: float = 520.0             # Anti-crush single-taxel ceiling (e.g. sharp corner)
+    # Calibrated on mounted B601-RS V13.1 TPU 95A anti-splay fingers + CH343P + 0.5 mm PU grip tape (2026-12-18)
+    touch_force_threshold: float = 150.0      # Any single finger F_sum triggering touch slowdown
+    target_force: float = 4710.0              # Desired total_force (sum across active fingers) for hold
+    max_hold_force: float = 11780.0           # Hard upper force cap during slip recovery / escalation
+    max_peak_taxel: float = 1460.0            # Anti-crush single-taxel ceiling (e.g. sharp corner)
     require_both_fingers: bool = True         # Wait for both fingers to touch when dual-finger mode
 
     # --- Bidirectional force regulation & adaptive stiffness control ---
@@ -152,10 +152,10 @@ class GraspConfig:
                 fine_step_mm=0.08,
                 approach_pos_lead_mm=4.5,
                 max_pos_lead_mm=1.4,
-                touch_force_threshold=45.0,
-                target_force=180.0,
-                max_hold_force=360.0,
-                max_peak_taxel=110.0,
+                touch_force_threshold=55.0,
+                target_force=320.0,
+                max_hold_force=610.0,
+                max_peak_taxel=350.0,
                 release_step_mm=0.10,
                 kp_scale=0.60,
                 max_torque_nm=0.8,
@@ -169,10 +169,10 @@ class GraspConfig:
                 fine_step_mm=0.12,
                 approach_pos_lead_mm=5.0,
                 max_pos_lead_mm=1.8,
-                touch_force_threshold=60.0,
-                target_force=260.0,
-                max_hold_force=500.0,
-                max_peak_taxel=140.0,
+                touch_force_threshold=75.0,
+                target_force=510.0,
+                max_hold_force=970.0,
+                max_peak_taxel=520.0,
                 release_step_mm=0.12,
                 kp_scale=0.70,
                 max_torque_nm=1.2,
@@ -186,10 +186,10 @@ class GraspConfig:
                 fine_step_mm=0.18,
                 approach_pos_lead_mm=5.5,
                 max_pos_lead_mm=2.4,
-                touch_force_threshold=85.0,
-                target_force=770.0,
-                max_hold_force=1620.0,
-                max_peak_taxel=330.0,
+                touch_force_threshold=100.0,
+                target_force=1550.0,
+                max_hold_force=3260.0,
+                max_peak_taxel=870.0,
                 release_step_mm=0.14,
                 kp_scale=0.85,
                 max_torque_nm=2.0,
@@ -203,10 +203,10 @@ class GraspConfig:
                 fine_step_mm=0.30,
                 approach_pos_lead_mm=6.5,
                 max_pos_lead_mm=3.5,
-                touch_force_threshold=150.0,
-                target_force=3800.0,
-                max_hold_force=8200.0,
-                max_peak_taxel=880.0,
+                touch_force_threshold=180.0,
+                target_force=6920.0,
+                max_hold_force=14530.0,
+                max_peak_taxel=1600.0,
                 release_step_mm=0.18,
                 kp_scale=1.0,
                 max_torque_nm=4.5,
@@ -220,10 +220,10 @@ class GraspConfig:
                 fine_step_mm=0.35,
                 approach_pos_lead_mm=7.0,
                 max_pos_lead_mm=4.0,
-                touch_force_threshold=180.0,
-                target_force=7500.0,
-                max_hold_force=14000.0,
-                max_peak_taxel=1200.0,
+                touch_force_threshold=220.0,
+                target_force=10160.0,
+                max_hold_force=19310.0,
+                max_peak_taxel=1760.0,
                 release_step_mm=0.20,
                 kp_scale=1.0,
                 max_torque_nm=5.5,

@@ -50,7 +50,7 @@ def test_fragile_grasp_stops_softly_and_prevents_slip():
         assert GraspState.APPROACH in states_seen
         assert GraspState.TOUCH_ALIGN in states_seen
         assert GraspState.FORCE_REGULATE in states_seen
-        # Fragile calibrated target_force=260 -> should stop gently well below firm force!
+        # Fragile calibrated target_force=510 -> should stop gently well below firm force!
         assert 220.0 <= res.final_force <= 800.0
         assert res.final_position_mm > 40.0  # Didn't crush the 44mm cup!
         assert len(res.history) > 5

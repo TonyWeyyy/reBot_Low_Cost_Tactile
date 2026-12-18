@@ -97,7 +97,7 @@ def test_bidirectional_overshoot_release_and_stiffness_estimation():
         left_sensor=left,
         right_sensor=right,
         initial_position_mm=60.0,
-        object_width_mm=42.3,
+        object_width_mm=43.0,
         object_stiffness_adc_per_mm=1800.0,  # rigid object -> sharp force spike on touch
         object_torque_nm_per_mm=0.25,
     )
@@ -227,7 +227,7 @@ def test_system_config_loads_gains_calibration_and_test_lift():
     )
     gcfg = cfg.build_grasp_config()
     assert gcfg.preset_name == "soft"
-    assert gcfg.target_force == 770.0
+    assert gcfg.target_force == 1550.0
     cal = cfg.build_calibration()
     assert cal.left_gain == pytest.approx(1.15)
     assert cal.right_gain == pytest.approx(0.87)

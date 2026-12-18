@@ -40,8 +40,8 @@ reader = DualTactileReader.from_ports(
     left_port="/dev/tactile_left",
     right_port="/dev/tactile_right",  # 单指模式可传 None
     sample_rate_hz=50,
-    left_gain=1.1529,                 # 左指灵敏度配平增益
-    right_gain=0.8673,                # 右指灵敏度配平增益
+    left_gain=0.8561,                 # 左指灵敏度配平增益
+    right_gain=1.1681,                # 右指灵敏度配平增益
     calibration=None,                 # 可选 TactileCalibration（含物理力曲线）
     mock=False,                       # True 时启用离线 Mock 传感器
 )
